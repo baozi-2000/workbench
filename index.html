@@ -1,0 +1,1265 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>个人工作台</title>
+<style>
+/* ====================== 主题变量 ====================== */
+:root{
+  --accent:#8b5cf6; --accent-2:#a78bfa; --accent-soft:rgba(139,92,246,.15);
+  --bg1:#1a1530; --bg2:#2a1f4a; --bg3:#160f28;
+  --card:rgba(255,255,255,.08); --card-bd:rgba(255,255,255,.16);
+  --txt:#f4f1fb; --txt-2:rgba(244,241,251,.62); --txt-3:rgba(244,241,251,.38);
+  --shadow:0 8px 32px rgba(0,0,0,.35);
+}
+/* 12 套主题色（含背景/按钮/勾选框配套变量） */
+.t-p01{--accent:#8b5cf6;--accent-2:#a78bfa;--bg1:#1a1530;--bg2:#2a1f4a;--bg3:#160f28;}
+.t-p02{--accent:#3b82f6;--accent-2:#60a5fa;--bg1:#0e1a33;--bg2:#15294d;--bg3:#0a1326;}
+.t-p03{--accent:#06b6d4;--accent-2:#22d3ee;--bg1:#06282e;--bg2:#0c3d45;--bg3:#04181d;}
+.t-p04{--accent:#10b981;--accent-2:#34d399;--bg1:#0a2620;--bg2:#0f3a30;--bg3:#061a16;}
+.t-p05{--accent:#f59e0b;--accent-2:#fbbf24;--bg1:#2e2208;--bg2:#463311;--bg3:#1f1705;}
+.t-p06{--accent:#ef4444;--accent-2:#f87171;--bg1:#2e0e0e;--bg2:#461515;--bg3:#1f0808;}
+.t-p07{--accent:#ec4899;--accent-2:#f472b6;--bg1:#2c0f22;--bg2:#441733;--bg3:#1d0a17;}
+.t-p08{--accent:#8b5a2b;--accent-2:#c08457;--bg1:#241a10;--bg2:#382716;--bg3:#170f08;}
+.t-p09{--accent:#6366f1;--accent-2:#818cf8;--bg1:#141530;--bg2:#1f1f4d;--bg3:#0d0d26;}
+.t-p10{--accent:#14b8a6;--accent-2:#2dd4bf;--bg1:#06282a;--bg2:#0c3d40;--bg3:#041819;}
+.t-p11{--accent:#f43f5e;--accent-2:#fb7185;--bg1:#2e0c1a;--bg2:#461329;--bg3:#1f0811;}
+.t-p12{--accent:#84cc16;--accent-2:#a3e635;--bg1:#1f2608;--bg2:#303811;--bg3:#141a05;}
+
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  color:var(--txt);overflow:hidden;
+  background:
+    radial-gradient(1200px 600px at 20% -10%, var(--accent-soft), transparent 60%),
+    radial-gradient(900px 500px at 100% 10%, rgba(255,255,255,.05), transparent 55%),
+    linear-gradient(160deg,var(--bg1),var(--bg2) 55%,var(--bg3));
+  transition:background .5s ease;
+}
+/* 浮动光斑 */
+.orb{position:fixed;border-radius:50%;filter:blur(60px);opacity:.4;pointer-events:none;z-index:0;
+  background:radial-gradient(circle,var(--accent),transparent 70%);}
+.orb.a{width:260px;height:260px;top:-60px;left:-40px;}
+.orb.b{width:200px;height:200px;bottom:40px;right:-50px;opacity:.3;}
+
+/* ====================== 布局 ====================== */
+.app{display:flex;height:100%;position:relative;z-index:1;}
+.sidebar{
+  width:200px;flex-shrink:0;padding:18px 12px;display:flex;flex-direction:column;gap:6px;
+  background:var(--card);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  border-right:1px solid var(--card-bd);transition:width .32s cubic-bezier(.4,0,.2,1),transform .32s;
+  overflow-y:auto;overflow-x:hidden;
+}
+.app.collapsed .sidebar{width:64px;}
+.app.collapsed .nav-label,.app.collapsed .side-title,.app.collapsed .side-foot,.app.collapsed .side-hint{opacity:0;pointer-events:none;width:0;}
+.side-title{font-size:15px;font-weight:700;color:var(--txt);display:flex;align-items:center;gap:8px;
+  padding:4px 10px 12px;white-space:nowrap;}
+.side-title .dot{width:26px;height:26px;border-radius:9px;
+  background:linear-gradient(135deg,var(--accent),var(--accent-2));
+  display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;
+  box-shadow:0 4px 12px var(--accent-soft);}
+/* 侧栏内日历卡片 */
+.side-cal{margin-bottom:14px;padding:14px 16px;box-shadow:var(--shadow);}
+.side-cal .cal-date{font-size:26px;}
+.app.collapsed .side-cal{display:none;}
+.side-hint{margin:10px 0 12px;font-size:11px;color:var(--txt-3);padding:0 10px;}
+/* 侧栏底部主题按钮 */
+.side-theme{margin-top:auto;padding-top:10px;}
+.side-theme .theme-btn{box-shadow:var(--shadow);}
+.app.collapsed .side-theme{display:none;}
+.nav-item{display:flex;align-items:center;gap:11px;padding:11px 12px;border-radius:14px;cursor:pointer;
+  color:var(--txt-2);font-size:14px;font-weight:500;white-space:nowrap;transition:.2s;position:relative;}
+.nav-item .ico{font-size:17px;width:22px;text-align:center;flex-shrink:0;}
+.nav-item:hover{background:rgba(255,255,255,.06);color:var(--txt);}
+.nav-item.active{background:var(--accent-soft);color:var(--txt);}
+.nav-item.active::before{content:"";position:absolute;left:0;top:50%;transform:translateY(-50%);
+  width:3px;height:18px;border-radius:3px;background:var(--accent);}
+.side-foot{margin-top:auto;font-size:11px;color:var(--txt-3);padding:8px 10px;}
+
+/* 主区 */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0;}
+.topbar{display:flex;align-items:stretch;gap:12px;padding:14px 14px 4px;}
+.cal-card{
+  flex:1;background:var(--card);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  border:1px solid var(--card-bd);border-radius:20px;padding:14px 18px;box-shadow:var(--shadow);
+  display:flex;align-items:center;justify-content:space-between;position:relative;overflow:hidden;
+}
+.cal-card::after{content:"";position:absolute;inset:0;background:linear-gradient(120deg,transparent,var(--accent-soft));opacity:.5;pointer-events:none;}
+.cal-left{position:relative;z-index:1;}
+.cal-date{font-size:30px;font-weight:800;line-height:1;letter-spacing:.5px;}
+.cal-date .mon{font-size:15px;font-weight:600;color:var(--txt-2);margin-left:4px;}
+.cal-sub{margin-top:6px;font-size:13px;color:var(--txt-2);display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+.cal-tag{background:var(--accent-soft);color:var(--accent-2);padding:2px 9px;border-radius:20px;font-size:11px;font-weight:600;}
+.cal-weeek{font-size:13px;color:var(--txt-3);}
+.theme-btn{position:relative;z-index:1;width:54px;height:54px;border-radius:18px;border:1px solid var(--card-bd);
+  background:conic-gradient(from 0deg,#8b5cf6,#3b82f6,#06b6d4,#10b981,#f59e0b,#ef4444,#ec4899,#8b5cf6);
+  cursor:pointer;flex-shrink:0;box-shadow:var(--shadow);transition:.2s;display:flex;align-items:center;justify-content:center;font-size:22px;}
+.theme-btn:active{transform:scale(.92);}
+
+/* 主题色板浮层 */
+.palette{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:50;display:none;align-items:center;justify-content:center;backdrop-filter:blur(4px);}
+.palette.show{display:flex;}
+.palette-box{background:var(--card);backdrop-filter:blur(30px);border:1px solid var(--card-bd);border-radius:24px;
+  padding:22px;width:300px;box-shadow:var(--shadow);}
+.palette-box h3{font-size:16px;margin-bottom:14px;display:flex;align-items:center;gap:8px;}
+.swatches{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;}
+.swatch{aspect-ratio:1;border-radius:16px;cursor:pointer;border:2px solid transparent;transition:.15s;position:relative;}
+.swatch:active{transform:scale(.9);}
+.swatch.sel{border-color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.25);}
+.swatch span{position:absolute;bottom:3px;right:5px;font-size:9px;color:#fff;opacity:.85;}
+
+/* 内容滚动区 */
+.content{flex:1;overflow-y:auto;padding:14px 14px 90px;-webkit-overflow-scrolling:touch;}
+.page{display:none;animation:fade .35s ease;}
+.page.active{display:block;}
+@keyframes fade{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:none;}}
+
+/* ====================== 卡片 ====================== */
+.card{background:var(--card);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  border:1px solid var(--card-bd);border-radius:20px;padding:16px;margin-bottom:14px;box-shadow:var(--shadow);
+  transition:transform .18s ease,box-shadow .18s ease;}
+.card:active{transform:translateY(1px) scale(.997);}
+.card-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+.card-h .t{font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px;}
+.card-h .t .e{font-size:16px;}
+.mini-cal{font-size:12px;color:var(--txt-2);background:var(--accent-soft);padding:3px 10px;border-radius:20px;font-weight:600;}
+
+/* 按钮 */
+.btn{border:none;cursor:pointer;font-family:inherit;font-weight:600;border-radius:14px;padding:10px 14px;
+  font-size:13px;background:var(--accent);color:#fff;transition:.15s;display:inline-flex;align-items:center;gap:6px;justify-content:center;}
+.btn:active{transform:scale(.94);}
+.btn.ghost{background:var(--accent-soft);color:var(--accent-2);}
+.btn.lite{background:rgba(255,255,255,.08);color:var(--txt);}
+.btn.sm{padding:7px 11px;font-size:12px;border-radius:11px;}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;}
+
+/* 输入 */
+.inp,.sel,.txta{width:100%;background:rgba(255,255,255,.06);border:1px solid var(--card-bd);color:var(--txt);
+  border-radius:12px;padding:10px 12px;font-size:14px;font-family:inherit;outline:none;transition:.2s;}
+.inp:focus,.sel:focus,.txta:focus{border-color:var(--accent);background:rgba(255,255,255,.1);}
+.txta{resize:vertical;min-height:64px;line-height:1.5;}
+/* 多选框（checkbox）主题化 */
+input[type=checkbox]{appearance:none;-webkit-appearance:none;width:20px;height:20px;border:2px solid var(--accent);
+  border-radius:6px;background:rgba(255,255,255,.06);cursor:pointer;position:relative;transition:.15s;flex-shrink:0;vertical-align:middle;}
+input[type=checkbox]:checked{background:var(--accent);}
+input[type=checkbox]:checked::after{content:"";position:absolute;left:6px;top:2px;width:5px;height:10px;
+  border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg);}
+.sel{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='M2 4l4 4 4-4' stroke='%23ffffff88' stroke-width='1.5' fill='none'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;}
+.sel option{background:#2a1f4a;color:#fff;}
+.field{margin-bottom:10px;}
+.field label{display:block;font-size:12px;color:var(--txt-2);margin-bottom:5px;font-weight:600;}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+
+/* 进度条 */
+.prog{height:9px;background:rgba(255,255,255,.1);border-radius:10px;overflow:hidden;}
+.prog>i{display:block;height:100%;border-radius:10px;background:linear-gradient(90deg,var(--accent),var(--accent-2));transition:width .5s ease;}
+.prog.lg{height:13px;}
+.rate-txt{font-size:13px;color:var(--txt-2);}
+.rate-txt b{color:var(--accent-2);font-size:16px;}
+
+/* 待办列表 */
+.task{display:flex;align-items:center;gap:11px;padding:12px;border-radius:14px;background:rgba(255,255,255,.05);
+  margin-bottom:8px;cursor:pointer;transition:.15s;border:1px solid transparent;}
+.task:hover{border-color:var(--card-bd);}
+.task .chk{width:22px;height:22px;border-radius:7px;border:2px solid var(--accent);flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;font-size:13px;color:#fff;transition:.15s;}
+.task.done .chk{background:var(--accent);}
+.task.done .body .tt{text-decoration:line-through;color:var(--txt-3);}
+.task .body{flex:1;min-width:0;}
+.task .tt{font-size:14px;font-weight:500;word-break:break-all;}
+.task .meta{font-size:11px;color:var(--txt-3);margin-top:3px;display:flex;gap:8px;flex-wrap:wrap;}
+.pri{width:6px;height:6px;border-radius:50%;display:inline-block;margin-right:2px;}
+.pri.high{background:#ef4444;}.pri.mid{background:var(--accent);}.pri.low{background:var(--accent-2);opacity:.6;}
+.tagchip{background:var(--accent-soft);color:var(--accent-2);padding:1px 7px;border-radius:10px;font-size:10px;}
+.task .ops{display:flex;gap:6px;opacity:0;transition:.15s;}
+.task:active .ops,.task:hover .ops{opacity:1;}
+/* 图标操作按钮（置顶/删除等） */
+.icon-btn{border:none;background:rgba(255,255,255,.08);color:var(--txt);width:30px;height:30px;border-radius:10px;
+  font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.15s;flex-shrink:0;
+  border:1px solid var(--card-bd);}
+.icon-btn:active{transform:scale(.9);}
+.icon-btn.del{background:rgba(239,68,68,.15);}
+.rec .icon-btn.del{background:rgba(239,68,68,.15);}
+
+/* 列表项（通用记录行） */
+.rec{display:flex;align-items:flex-start;gap:10px;padding:11px;border-radius:13px;background:rgba(255,255,255,.05);margin-bottom:8px;}
+.rec .ri{font-size:18px;flex-shrink:0;}
+.rec .rb{flex:1;min-width:0;}
+.rec .rt{font-size:14px;font-weight:600;}
+.rec .rm{font-size:12px;color:var(--txt-2);margin-top:3px;line-height:1.4;word-break:break-word;}
+.rec .rd{font-size:11px;color:var(--txt-3);margin-top:4px;}
+.rec .del{background:rgba(239,68,68,.15);color:#f87171;border:none;border-radius:9px;padding:4px 8px;font-size:11px;cursor:pointer;flex-shrink:0;}
+
+/* 统计数字 */
+.stat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:6px;}
+.stat{background:rgba(255,255,255,.05);border-radius:14px;padding:12px;text-align:center;}
+.stat .n{font-size:22px;font-weight:800;color:var(--accent-2);}
+.stat .l{font-size:11px;color:var(--txt-2);margin-top:3px;}
+
+/* 模式开关 */
+.mode-switch{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--txt-2);}
+.toggle{width:42px;height:24px;border-radius:20px;background:rgba(255,255,255,.15);position:relative;cursor:pointer;transition:.25s;flex-shrink:0;}
+.toggle.on{background:var(--accent);}
+.toggle i{position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.25s;}
+.toggle.on i{left:21px;}
+
+/* 强制浮层（添加/编辑） */
+.sheet-mask{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:60;display:none;align-items:flex-end;backdrop-filter:blur(3px);}
+.sheet-mask.show{display:flex;}
+.sheet{background:linear-gradient(160deg,var(--bg2),var(--bg3));border-top-left-radius:26px;border-top-right-radius:26px;
+  border:1px solid var(--card-bd);padding:20px 18px 26px;width:100%;max-width:520px;margin:0 auto;box-shadow:0 -10px 40px rgba(0,0,0,.5);
+  max-height:88vh;overflow-y:auto;animation:slideup .3s ease;}
+.sheet h3{font-size:17px;margin-bottom:16px;display:flex;align-items:center;gap:8px;}
+.sheet .btn-row{margin-top:8px;}
+@keyframes slideup{from{transform:translateY(100%);}to{transform:none;}}
+
+/* 图表简易柱 */
+.bars{display:flex;align-items:flex-end;gap:6px;height:120px;padding:6px 0;}
+.bars .bar{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;height:100%;}
+.bars .bar i{width:100%;max-width:22px;border-radius:6px 6px 3px 3px;background:linear-gradient(180deg,var(--accent-2),var(--accent));
+  min-height:3px;transition:height .5s ease;}
+.bars .bar span{font-size:9px;color:var(--txt-3);}
+
+/* 错题本 / 复盘 文字 */
+.empty{text-align:center;color:var(--txt-3);font-size:13px;padding:22px 0;}
+.empty .ei{font-size:30px;opacity:.4;display:block;margin-bottom:6px;}
+.kv{display:flex;justify-content:space-between;font-size:13px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.06);}
+.kv:last-child{border:none;}
+.kv .v{font-weight:700;color:var(--accent-2);}
+.seg{display:flex;background:rgba(255,255,255,.06);border-radius:12px;padding:3px;gap:3px;}
+.seg button{flex:1;border:none;background:transparent;color:var(--txt-2);padding:7px;border-radius:9px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;}
+.seg button.on{background:var(--accent);color:#fff;}
+.sub-tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px;}
+.sub-tabs button{border:none;background:rgba(255,255,255,.05);color:var(--txt-2);padding:8px 13px;border-radius:20px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;font-family:inherit;}
+.sub-tabs button.on{background:var(--accent);color:#fff;}
+.toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%) translateY(20px);background:rgba(0,0,0,.8);
+  color:#fff;padding:10px 20px;border-radius:14px;font-size:13px;z-index:90;opacity:0;transition:.3s;backdrop-filter:blur(8px);pointer-events:none;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+/* 书库网格 */
+.book-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;}
+.book-cell{background:rgba(255,255,255,.05);border-radius:14px;overflow:hidden;cursor:pointer;transition:.15s;border:1px solid var(--card-bd);}
+.book-cell:active{transform:scale(.97);}
+.book-cell img{width:100%;aspect-ratio:2/3;object-fit:cover;background:rgba(255,255,255,.06);}
+.book-cell .bt{font-size:11px;font-weight:600;padding:6px 7px;line-height:1.3;height:38px;overflow:hidden;}
+.book-cell .ba{font-size:10px;color:var(--txt-3);padding:0 7px 8px;}
+.book-search{display:flex;gap:8px;margin-bottom:12px;}
+.book-search .inp{flex:1;}
+.api-note{font-size:11px;color:var(--txt-3);margin-top:8px;line-height:1.5;}
+
+/* 单词卡片 */
+.word-card{background:rgba(255,255,255,.05);border-radius:14px;padding:14px;margin-bottom:10px;border:1px solid var(--card-bd);}
+.word-card .wh{display:flex;align-items:center;justify-content:space-between;}
+.word-card .ww{font-size:20px;font-weight:800;}
+.word-card .wp{color:var(--accent-2);font-size:13px;margin-left:8px;}
+.word-card .audio-btn{background:var(--accent-soft);color:var(--accent-2);border:none;border-radius:10px;padding:5px 9px;cursor:pointer;font-size:13px;}
+.word-card .pos{font-size:12px;color:var(--txt-2);font-style:italic;margin-top:8px;}
+.word-card .def{font-size:13px;margin-top:3px;line-height:1.5;}
+.word-card .ex{font-size:12px;color:var(--txt-3);margin-top:2px;font-style:italic;}
+.word-chip{display:inline-flex;align-items:center;gap:6px;background:var(--accent-soft);color:var(--accent-2);
+  padding:6px 10px;border-radius:20px;font-size:12px;font-weight:600;margin:3px;cursor:pointer;border:none;}
+/* 真题练习库 */
+.test-item{display:flex;align-items:center;gap:10px;padding:12px;border-radius:13px;background:rgba(255,255,255,.05);margin-bottom:8px;border:1px solid var(--card-bd);}
+.test-item .ti{font-size:18px;}
+.test-item .tb{flex:1;min-width:0;}
+.test-item .tt{font-size:14px;font-weight:600;}
+.test-item .ts{font-size:11px;color:var(--txt-3);margin-top:2px;}
+.test-item a.open-link{background:var(--accent);color:#fff;text-decoration:none;padding:6px 12px;border-radius:10px;font-size:12px;font-weight:600;flex-shrink:0;}
+.load-bar{font-size:12px;color:var(--txt-2);padding:14px 0;text-align:center;}
+</style>
+</head>
+<body>
+<div class="orb a"></div><div class="orb b"></div>
+
+<div class="app" id="app">
+  <!-- 侧边导航 -->
+  <aside class="sidebar" id="sidebar">
+    <div class="side-title"><span class="dot">🐆</span><span>豹豹的工作台</span></div>
+
+    <!-- 日历卡片移动到此处（豹豹的工作台下方） -->
+    <div class="cal-card side-cal">
+      <div class="cal-left">
+        <div class="cal-date" id="calDate">--<span class="mon" id="calMon"></span></div>
+        <div class="cal-sub">
+          <span class="cal-weeek" id="calWeek"></span>
+          <span id="calLunar" class="cal-tag"></span>
+          <span id="calFest" class="cal-tag" style="display:none"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="side-foot side-hint">纯本地存储 · 无云端 · 无联网</div>
+
+    <div class="nav-item active" data-page="plan"><span class="ico">📅</span><span class="nav-label">每日计划</span></div>
+    <div class="nav-item" data-page="exercise"><span class="ico">🏃</span><span class="nav-label">锻炼记录</span></div>
+    <div class="nav-item" data-page="reading"><span class="ico">📚</span><span class="nav-label">每日阅读</span></div>
+    <div class="nav-item" data-page="study"><span class="ico">🎯</span><span class="nav-label">上岸学习</span></div>
+    <div class="nav-item" data-page="english"><span class="ico">🌐</span><span class="nav-label">英语学习</span></div>
+    <div class="nav-item" data-page="finance"><span class="ico">💰</span><span class="nav-label">理财记录</span></div>
+
+    <!-- 主题色按钮移动到侧栏最底部 -->
+    <div class="side-theme" id="themeBtn" title="主题切换">
+      <div class="theme-btn" style="width:100%;height:46px;border-radius:14px;">🎨 主题色</div>
+    </div>
+  </aside>
+
+  <!-- 主区 -->
+  <div class="main">
+    <div class="topbar">
+      <div style="flex:1"></div>
+    </div>
+    <div class="content" id="content">
+
+      <!-- ============ 每日计划 ============ -->
+      <section class="page active" id="page-plan">
+        <div class="card">
+          <div class="card-h">
+            <div class="t"><span class="e">📅</span>今日待办</div>
+            <span class="mini-cal" id="planMiniCal"></span>
+          </div>
+          <div class="btn-row" style="margin-bottom:12px">
+            <button class="btn sm" onclick="openSheet('planAdd')">＋ 添加任务</button>
+            <button class="btn ghost sm" onclick="copyYesterday('plan')">复制昨日</button>
+            <button class="btn lite sm" onclick="fillTemplate('plan')">套用模板</button>
+          </div>
+          <div id="planTodo"></div>
+        </div>
+        <div class="card">
+          <div class="card-h">
+            <div class="t"><span class="e">✅</span>已完成任务</div>
+            <button class="btn lite sm" onclick="clearDone('plan')">清空已完成</button>
+          </div>
+          <div id="planDone"></div>
+        </div>
+        <div class="card">
+          <div class="card-h"><div class="t"><span class="e">📝</span>每日总结</div></div>
+          <textarea class="txta" id="planSummary" placeholder="今日复盘 / 未完成原因 / 次日预备事项..." oninput="saveField('planSummary')"></textarea>
+        </div>
+        <div class="card">
+          <div class="card-h"><div class="t"><span class="e">📊</span>当日完成率</div></div>
+          <div class="prog lg"><i id="planRateBar" style="width:0%"></i></div>
+          <div class="rate-txt" style="margin-top:8px"><b id="planRateTxt">0%</b> &nbsp; <span id="planRateSub"></span></div>
+        </div>
+      </section>
+
+      <!-- ============ 锻炼记录 ============ -->
+      <section class="page" id="page-exercise">
+        <div class="card">
+          <div class="card-h"><div class="t"><span class="e">🏃</span>今日运动总览</div>
+            <div class="mode-switch" onclick="toggleMode('exercise')"><span id="exModeTxt">累积</span><div class="toggle" id="exToggle"></div></div>
+          </div>
+          <div class="stat-row">
+            <div class="stat"><div class="n" id="exTodayDur">0</div><div class="l">今日时长(分)</div></div>
+            <div class="stat"><div class="n" id="exTodayCnt">0</div><div class="l">打卡次数</div></div>
+            <div class="stat"><div class="n" id="exWeight">--</div><div class="l">记录体重</div></div>
+          </div>
+          <button class="btn sm" style="margin-top:6px" onclick="openSheet('exAdd')">＋ 添加运动</button>
+          <button class="btn ghost sm" style="margin-top:6px" onclick="exCheckIn()">⚡ 一键打卡</button>
+        </div>
+        <div class="card">
+          <div class="card-h"><div class="t"><span class="e">📋</span>运动记录清单</div></div>
+          <div id="exList"></div>
+        </div>
+        <div class="card">
+          <div class="card-h"><div class="t"><span class="e">📈</span>月度运动统计</div></div>
+          <div class="stat-row">
+            <div class="stat"><div class="n" id="exMonDays">0</div><div class="l">运动天数</div></div>
+            <div class="stat"><div class="n" id="exMonDur">0</div><div class="l">累计时长</div></div>
+            <div class="stat"><div class="n" id="exMonFreq">0</div><div class="l">运动频次</div></div>
+          </div>
+          <div class="field" style="margin-top:10px"><label>月度目标（运动天数 / 每日分钟）</label>
+            <div class="two">
+              <input class="inp" type="number" id="exGoalDays" placeholder="如 20" oninput="saveField('exGoalDays')">
+              <input class="inp" type="number" id="exGoalMin" placeholder="如 30" oninput="saveField('exGoalMin')">
+            </div>
+          </div>
+          <div class="prog"><i id="exGoalBar" style="width:0%"></i></div>
+          <div class="rate-txt" style="margin-top:6px"><span id="exGoalTxt"></span></div>
+          <div class="bars" id="exBars" style="margin-top:12px"></div>
+        </div>
+      </section>
+
+      <!-- ============ 每日阅读 ============ -->
+      <section class="page" id="page-reading">
+        <div class="card">
+          <div class="card-h"><div class="t"><span class="e">📚</span>阅读总览</div>
+            <div class="mode-switch" onclick="toggleMode('reading')"><span id="rdModeTxt">累积</span><div class="toggle" id="rdToggle"></div></div>
+          </div>
+          <div class="stat-row">
+            <div class="stat"><div class="n" id="rdToday">0</div><div class="l">今日时长</div></div>
+            <div class="stat"><div class="n" id="rdWeek">0</div><div class="l">本周时长</div></div>
+            <div class="stat"><div class="n" id="rdMonth">0</div><div class="l">本月时长</div></div>
+          </div>
+          <div class="stat-row" style="margin-top:8px">
+            <div class="stat"><div class="n" id="rdBooks">0</div><div class="l">阅读书量</div></div>
+            <div class="stat"><div class="n" id="rdDays">0</div><div class="l">打卡天数</div></div>
+            <div class="stat"><div class="n" id="rdMonthBooks">0</div><div class="l">本月书量</div></div>
+          </div>
+          <button class="btn sm" style="margin-top:6px" onclick="openSheet('rdAdd')">＋ 添加阅读</button>
+          <button class="btn ghost sm" style="margin-top:6px" onclick="rdCheckIn()">⚡ 阅读打卡</button>
+        </div>
+        <div class="card">
+          <div class="card-h"><div class="t"><span class="e">📖</span>阅读明细</div></div>
+          <div id="rdList"></div>
+        </div>
+        <div class="card">
+          <div class="card-h"><div class="t"><span class="e">📐</span>书籍进度跟踪</div>
+            <button class="btn lite sm" onclick="openSheet('rdBook')">＋ 书籍</button>
+          </div>
+          <div id="rdBooksList"></div>
+        </div>
+        <div class="card">
+          <div class="card-h"><div class="t"><span class="e">✍️</span>读书笔记</div></div>
+          <textarea class="txta" id="rdNotes" placeholder="摘抄 / 感悟 / 重点标记..." oninput="saveField('rdNotes')"></textarea>
+        </div>
+        <div class="card">
+          <div class="card-h"><div class="t"><span class="e">📚</span>在线书库（Open Library）</div>
+            <button class="btn lite sm" onclick="openBookSearch()">🔍 搜索</button>
+          </div>
+          <div class="book-search">
+            <input class="inp" id="bookQuery" placeholder="输入书名 / 作者，如 三体、Python..." onkeydown="if(event.key==='Enter')searchBooks()">
+            <button class="btn" onclick="searchBooks()">搜索</button>
+          </div>
+          <div id="bookGrid" class="book-grid"></div>
+          <div class="api-note">数据来自 Open Library 公开书库（免费、无需密钥）。点击封面可加入「书籍进度跟踪」。</div>
+        </div>
+      </section>
+
+      <!-- ============ 上岸学习 ============ -->
+      <section class="page" id="page-study">
+        <div class="card">
+          <div class="card-h"><div class="t"><span class="e">🎯</span>备考总进度</div></div>
+          <div class="field"><label>整体备考周期进度</label>
+            <div class="prog lg"><i id="stTotalBar" style="width:0%"></i></div>
+            <div class="rate-txt" style="margin-top:6px"><span id="stTotalTxt">设置起始/目标日期查看进度</span></div>
+          </div>
+          <div class="two">
+            <div class="field"><label>备考开始日</label><input class="inp" type="date" id="stStart" onchange="saveField('stStart');calcStudy()"></div>
+            <div class="field"><label>考试目标日</label><input class="inp" type="date" id="stEnd" onchange="saveField('stEnd');calcStudy()"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-h"><div class="t"><span class="e">📌</span>每日学习计划</div>
+            <button class="btn sm" onclick="openSheet('stTask')">＋ 任务</button>
+          </div>
+          <div class="sub-tabs" id="stCats">
+            <button class="on" data-c="all">全部</button>
+            <button data-c="刷题">刷题</button><button data-c="背诵">背诵</button>
+            <button data-c="复盘">复盘</button><button data-c="网课">网课</button>
+          </div>
+          <div id="stTaskList"></div>
+        </div>
+        <div class="card">
+          <div class="card-h"><div class="t"><span class="e">📊</span>刷题记录 & 专项正确率</div>
+            <button class="btn sm" onclick="openSheet('stBrush')">＋ 刷题</button>
+          </div>
+          <div class="stat-row">
+            <div class="stat"><div class="n" id="stTodayNum">0</div><div class="l">今日题量</div></div>
+            <div class="stat"><div class="n" id="stTodayAcc">--</div><div class="l">今日正确率</div></div>
+            <div class="stat"><div class="n" id="stTodayErr">0</div><div class="l">错题数</div></div>
+          </div>
+          <div id="stSpecialty"></div>
+        </div>
+        <div class="card">
+          <div class="card-h"><div class="t"><span class="e">📕</span>错题记录本</div>
+            <button class="btn sm" onclick="openSheet('stErr')">＋ 错题</button>
+          </div>
+          <div id="stErrList"></div>
+        </div>
+        <div class="card">
+          <div class="card-h"><div class="t"><span class="e">🗒️</span>复盘日志</div></div>
+          <textarea class="txta" id="stReview" placeholder="备考问题 / 学习心得 / 次日重点..." oninput="saveField('stReview')"></textarea>
+        </div>
+      </section>
+
+      <!-- ============ 英语学习 ============ -->
+      <section class="page" id="page-english">
+        <div class="card">
+          <div class="card-h"><div class="t"><span class="e">🌐</span>雅思学习总览</div></div>
+          <div class="sub-tabs" id="enTabs">
+            <button class="on" data-t="listen">听力</button><button data-t="read">阅读</button>
+            <button data-t="write">写作</button><button data-t="speak">口语</button>
+            <button data-t="word">单词</button><button data-t="mock">模考</button>
+            <button data-t="review">复盘</button>
+          </div>
+          <div id="enPanel"></div>
+        </div>
+
+        <!-- 雅思单词：第三方词典 API 查词 -->
+        <div class="card">
+          <div class="card-h"><div class="t"><span class="e">🔤</span>雅思单词查询（Dictionary API）</div>
+            <button class="btn lite sm" onclick="loadIeltsWords()">📥 高频词</button>
+          </div>
+          <div class="book-search">
+            <input class="inp" id="wordQuery" placeholder="输入英文单词查释义，如 abandon" onkeydown="if(event.key==='Enter')lookupWord()">
+            <button class="btn" onclick="lookupWord()">查询</button>
+          </div>
+          <div id="wordChips" style="margin-bottom:10px"></div>
+          <div id="wordResult"></div>
+          <div class="api-note">释义来自 Free Dictionary API（免费公开、无需密钥，含音标/音频/例句）。</div>
+        </div>
+
+        <!-- 真题阅读练习库 -->
+        <div class="card">
+          <div class="card-h"><div class="t"><span class="e">📑</span>真题阅读练习库</div>
+            <button class="btn lite sm" onclick="openSheet('enTestAdd')">＋ 添加真题</button>
+          </div>
+          <div id="testList"></div>
+          <div class="api-note">说明：雅思真题无官方公开 API（受版权保护）。下方为官方/机构<b>免费练习 PDF（含答案）</b>入口，点击前往练习；
+            你也可以把自有的真题段落/链接「＋添加真题」到本地留档。</div>
+        </div>
+      </section>
+
+      <!-- ============ 理财记录 ============ -->
+      <section class="page" id="page-finance">
+        <div class="card">
+          <div class="card-h"><div class="t"><span class="e">💰</span>总资产概览</div></div>
+          <div class="stat" style="background:transparent;padding:4px 0"><div class="n" style="font-size:30px" id="finTotal">¥0</div><div class="l">当前总资产</div></div>
+          <div class="kv"><span>现金 / 存款</span><span class="v" id="finCash">¥0</span></div>
+          <div class="kv"><span>理财 / 固存</span><span class="v" id="finSave">¥0</span></div>
+          <div class="kv"><span>投资持仓市值</span><span class="v" id="finHold">¥0</span></div>
+        </div>
+        <div class="card">
+          <div class="card-h"><div class="t"><span class="e">🧾</span>每日收支记录</div>
+            <button class="btn sm" onclick="openSheet('finAdd')">＋ 记一笔</button>
+          </div>
+          <div class="stat-row">
+            <div class="stat"><div class="n" id="finIn">0</div><div class="l">今日收入</div></div>
+            <div class="stat"><div class="n" id="finOut">0</div><div class="l">今日支出</div></div>
+            <div class="stat"><div class="n" id="finBal">0</div><div class="l">今日结余</div></div>
+          </div>
+          <div id="finList"></div>
+        </div>
+        <div class="card">
+          <div class="card-h"><div class="t"><span class="e">📈</span>投资持仓</div>
+            <button class="btn sm" onclick="openSheet('finHold')">＋ 持仓</button>
+          </div>
+          <div id="finHoldList"></div>
+        </div>
+        <div class="card">
+          <div class="card-h"><div class="t"><span class="e">📅</span>月度理财汇总</div></div>
+          <div class="kv"><span>本月收入</span><span class="v" id="finMonIn">¥0</span></div>
+          <div class="kv"><span>本月支出</span><span class="v" id="finMonOut">¥0</span></div>
+          <div class="kv"><span>本月结余</span><span class="v" id="finMonBal">¥0</span></div>
+          <div class="kv"><span>理财盈亏</span><span class="v" id="finMonProfit">¥0</span></div>
+        </div>
+        <div class="card">
+          <div class="card-h"><div class="t"><span class="e">📝</span>理财复盘</div></div>
+          <textarea class="txta" id="finReview" placeholder="当日理财操作 / 市场观察 / 持仓调整..." oninput="saveField('finReview')"></textarea>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</div>
+
+<!-- 主题色板 -->
+<div class="palette" id="palette">
+  <div class="palette-box">
+    <h3>🎨 选择主题色</h3>
+    <div class="swatches" id="swatches"></div>
+    <div class="btn-row" style="margin-top:16px;justify-content:flex-end">
+      <button class="btn lite" onclick="closePalette()">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- 通用浮层 -->
+<div class="sheet-mask" id="sheetMask"><div class="sheet" id="sheet"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ====================== 工具 ====================== */
+const $=(s,r=document)=>r.querySelector(s);
+const $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const todayKey=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};
+const uid=()=>Math.random().toString(36).slice(2,9);
+const fmtMoney=n=>{n=Number(n)||0;const s=n<0?'-':'';return s+'¥'+Math.abs(n).toLocaleString('zh-CN',{maximumFractionDigits:0});};
+function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),1600);}
+
+/* ====================== 本地存储 ====================== */
+const DB={};
+function load(){try{Object.assign(DB,JSON.parse(localStorage.getItem('workbench')||'{}'));}catch(e){}}
+function save(){localStorage.setItem('workbench',JSON.stringify(DB));}
+function g(k,d){return DB[k]===undefined?d:DB[k];}
+function set(k,v){DB[k]=v;save();}
+load();
+
+/* 数据结构 */
+DB.theme=DB.theme||'t-p01';
+DB.modeGlobal=DB.modeGlobal||'accum'; // accum / daily
+DB.modes=DB.modes||{}; // 单页模式覆盖
+DB.lastReset=DB.lastReset||'';
+DB.plan=DB.plan||{}; // {date, todos:[], dones:[], summary}
+DB.exercise=DB.exercise||{list:[]}; // 累积明细
+DB.reading=DB.reading||{list:[],books:[],notes:''};
+DB.study=DB.study||{tasks:[],brushes:[],errs:[],review:'',start:'',end:''};
+DB.english=DB.english||{listen:[],read:[],write:[],speak:[],word:[],mock:[],review:''};
+DB.finance=DB.finance||{flows:[],holds:[],review:'',cash:0,save:0};
+DB.fields=DB.fields||{}; // 通用文本字段
+
+/* 每日重置检查（每日重置模式下的当日临时数据在凌晨清空由 date 比对实现） */
+function ensureDaily(){
+  const tk=todayKey();
+  if(DB.lastReset!==tk){
+    // 对处于“每日重置”模式的页面，当天数据若属于旧日期则归档/清空
+    if(pageMode('plan')==='daily' && DB.plan.date && DB.plan.date!==tk){
+      DB.plan={date:tk,todos:[],dones:[],summary:DB.plan.summary||''};
+    }
+    if(pageMode('exercise')==='daily'){DB.exercise.today=[];}
+    if(pageMode('reading')==='daily'){DB.reading.today=[];}
+    if(pageMode('finance')==='daily'){DB.finance.today=[];}
+    DB.lastReset=tk;save();
+  }
+}
+function pageMode(page){
+  return DB.modes[page]||DB.modeGlobal; // 'daily' / 'accum'
+}
+
+/* ====================== 主题 ====================== */
+const THEMES=['t-p01','t-p02','t-p03','t-p04','t-p05','t-p06','t-p07','t-p08','t-p09','t-p10','t-p11','t-p12'];
+const THEME_NAMES=['专属紫','静谧蓝','湖青','森绿','暖橙','中国红','樱粉','咖啡','靛蓝','碧波','玫红','青柠'];
+function applyTheme(){document.body.className=DB.theme;updateSwatches();}
+function buildSwatches(){
+  const w=$('#swatches');w.innerHTML='';
+  THEMES.forEach((t,i)=>{
+    const d=document.createElement('div');d.className='swatch '+t;d.dataset.t=t;
+    d.innerHTML=`<span>${i+1}</span>`;
+    d.onclick=()=>{DB.theme=t;save();applyTheme();toast('已切换主题：'+THEME_NAMES[i]);};
+    w.appendChild(d);
+  });
+}
+function updateSwatches(){$$('.swatch').forEach(s=>s.classList.toggle('sel',s.dataset.t===DB.theme));}
+function openPalette(){$('#palette').classList.add('show');}
+function closePalette(){$('#palette').classList.remove('show');}
+
+/* ====================== 日历 ====================== */
+const WEEK=['星期日','星期一','星期二','星期三','星期四','星期五','星期六'];
+function lunarInfo(y,m,d){
+  // 简化农历 + 节气/节日
+  const festivals={'1-1':'元旦','2-14':'情人节','3-8':'妇女节','3-12':'植树节','5-1':'劳动节','5-4':'青年节','6-1':'儿童节','7-1':'建党节','8-1':'建军节','9-10':'教师节','10-1':'国庆节','12-25':'圣诞节'};
+  const cnFest={'1-1':'春节','5-5':'端午','8-15':'中秋','9-9':'重阳','1-15':'元宵'};
+  const key=m+'-'+d;
+  if(festivals[key])return {lunar:'',fest:festivals[key]};
+  if(cnFest[key])return {lunar:cnFest[key],fest:cnFest[key]};
+  // 简易农历天干地支（仅展示月份相位感，非精确）
+  const lunarDays=['初一','初二','初三','初四','初五','初六','初七','初八','初九','初十','十一','十二','十三','十四','十五','十六','十七','十八','十九','二十','廿一','廿二','廿三','廿四','廿五','廿六','廿七','廿八','廿九','三十'];
+  const lunarMonths=['正','二','三','四','五','六','七','八','九','十','冬','腊'];
+  const ld=lunarDays[(d-1)%30];const lm=lunarMonths[(m-1)%12];
+  return {lunar:lm+'月'+ld,fest:''};
+}
+function updateCalendar(){
+  const d=new Date();const y=d.getFullYear(),m=d.getMonth()+1,day=d.getDate();
+  $('#calDate').firstChild.textContent=day;
+  $('#calMon').textContent=m+'月';
+  $('#calWeek').textContent=WEEK[d.getDay()];
+  const li=lunarInfo(y,m,day);
+  $('#calLunar').textContent=li.lunar||'农历';
+  const f=$('#calFest');
+  if(li.fest){f.style.display='';f.textContent=li.fest;}else{f.style.display='none';}
+  $('#planMiniCal').textContent=`${m}月${day}日 ${WEEK[d.getDay()].slice(2)}`;
+}
+
+/* ====================== 导航 ====================== */
+function switchPage(p){
+  $$('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.page===p));
+  $$('.page').forEach(s=>s.classList.toggle('active',s.id==='page-'+p));
+  renderPage(p);
+}
+$$('.nav-item').forEach(n=>n.onclick=()=>switchPage(n.dataset.page));
+
+/* 侧栏手势 */
+let touchX=null;
+const appEl=$('#app');
+document.addEventListener('touchstart',e=>{touchX=e.touches[0].clientX;});
+document.addEventListener('touchend',e=>{
+  if(touchX===null)return;const dx=e.changedTouches[0].clientX-touchX;
+  if(dx<-70&&touchX<220)appEl.classList.add('collapsed');
+  else if(dx>70&&touchX<60)appEl.classList.remove('collapsed');
+  touchX=null;
+});
+
+/* ====================== 模式开关 ====================== */
+function toggleMode(page){
+  const cur=pageMode(page);
+  DB.modes[page]=cur==='daily'?'accum':'daily';save();
+  toast((DB.modes[page]==='daily'?'已切换为每日重置':'已切换为累积记录')+'（'+pageName(page)+'）');
+  renderPage(page);
+}
+function pageName(p){return {plan:'每日计划',exercise:'锻炼记录',reading:'每日阅读',study:'上岸学习',english:'英语学习',finance:'理财记录'}[p];}
+function syncModeUI(page){
+  const m=pageMode(page);
+  const map={exercise:['exToggle','exModeTxt'],reading:['rdToggle','rdModeTxt']};
+  if(map[page]){
+    $('#'+map[page][0]).classList.toggle('on',m==='daily');
+    $('#'+map[page][1]).textContent=m==='daily'?'每日重置':'累积';
+  }
+}
+
+/* ====================== 浮层 ====================== */
+function openSheet(type,data){
+  const s=$('#sheet');s.innerHTML=renderSheet(type,data);
+  $('#sheetMask').classList.add('show');
+  bindSheet(type,data);
+}
+function closeSheet(){$('#sheetMask').classList.remove('show');}
+$('#sheetMask').onclick=e=>{if(e.target.id==='sheetMask')closeSheet();};
+
+/* ====================== 各页渲染 ====================== */
+function renderPage(p){
+  if(p==='plan')renderPlan();
+  if(p==='exercise'){syncModeUI('exercise');renderExercise();}
+  if(p==='reading'){syncModeUI('reading');renderReading();}
+  if(p==='study')renderStudy();
+  if(p==='english')renderEnglish();
+  if(p==='finance')renderFinance();
+}
+
+/* ---- 每日计划 ---- */
+function renderPlan(){
+  ensureDaily();
+  const tk=todayKey();
+  if(!DB.plan.date||DB.plan.date!==tk){DB.plan.date=tk;save();}
+  const priMap={high:'高',mid:'中',low:'低'};
+  const todos=DB.plan.todos||[];
+  const dones=DB.plan.dones||[];
+  const tEl=$('#planTodo');
+  tEl.innerHTML=todos.length?todos.map(t=>`
+    <div class="task" data-id="${t.id}" onclick="togglePlanTask('${t.id}')">
+      <div class="chk">${''}</div>
+      <div class="body"><div class="tt">${esc(t.text)}</div>
+        <div class="meta"><span class="pri ${t.pri}"></span>${priMap[t.pri]} · ${esc(t.cat)}
+        ${t.time?`<span class="tagchip">${t.time}分</span>`:''}</div></div>
+      <div class="ops"><button class="icon-btn" title="置顶" onclick="event.stopPropagation();topPlan('${t.id}')">⬆️</button>
+        <button class="icon-btn del" title="删除" onclick="event.stopPropagation();delPlan('${t.id}')">🗑️</button></div>
+    </div>`).join(''):`<div class="empty"><span class="ei">🗒️</span>还没有待办，点“添加任务”开始</div>`;
+  const dEl=$('#planDone');
+  dEl.innerHTML=dones.length?dones.map(t=>`
+    <div class="task done" data-id="${t.id}" onclick="uncheckPlan('${t.id}')">
+      <div class="chk">✓</div>
+      <div class="body"><div class="tt">${esc(t.text)}</div>
+        <div class="meta"><span class="pri ${t.pri}"></span>${priMap[t.pri]} · ${esc(t.cat)}</div></div>
+      <div class="ops"><button class="icon-btn del" title="删除" onclick="event.stopPropagation();delPlanDone('${t.id}')">🗑️</button></div>
+    </div>`).join(''):`<div class="empty">暂无已完成</div>`;
+  $('#planSummary').value=DB.plan.summary||'';
+  const total=todos.length+dones.length;
+  const rate=total?Math.round(dones.length/total*100):0;
+  $('#planRateBar').style.width=rate+'%';
+  $('#planRateTxt').textContent=rate+'%';
+  $('#planRateSub').textContent=`已完成 ${dones.length} / 共 ${total} 项`;
+}
+function togglePlanTask(id){
+  const i=DB.plan.todos.findIndex(t=>t.id===id);
+  if(i<0)return;const t=DB.plan.todos.splice(i,1)[0];
+  t.doneAt=Date.now();DB.plan.dones.unshift(t);save();renderPlan();toast('已完成 ✓');
+}
+function uncheckPlan(id){
+  const i=DB.plan.dones.findIndex(t=>t.id===id);
+  if(i<0)return;const t=DB.plan.dones.splice(i,1)[0];delete t.doneAt;DB.plan.todos.unshift(t);save();renderPlan();
+}
+function delPlan(id){DB.plan.todos=DB.plan.todos.filter(t=>t.id!==id);save();renderPlan();}
+function delPlanDone(id){DB.plan.dones=DB.plan.dones.filter(t=>t.id!==id);save();renderPlan();}
+function topPlan(id){const i=DB.plan.todos.findIndex(t=>t.id===id);if(i>0){const[t]=DB.plan.todos.splice(i,1);DB.plan.todos.unshift(t);save();renderPlan();}}
+function clearDone(){DB.plan.dones=[];save();renderPlan();toast('已清空已完成');}
+function copyYesterday(){
+  // 从累积历史找最近一天
+  const hist=g('planHist',{});const keys=Object.keys(hist).filter(k=>k<todayKey()).sort();
+  if(!keys.length){toast('无昨日计划可复制');return;}
+  const last=hist[keys[keys.length-1]];
+  DB.plan.todos=(last.todos||[]).map(t=>({...t,id:uid()}));
+  DB.plan.dones=[];save();renderPlan();toast('已复制昨日待办');
+}
+function fillTemplate(type){
+  const tpls={
+    plan:[['复习事业编C类专项','high','学习',60],['雅思听力精听1套','mid','学习',45],['跑步30分钟','mid','运动',30],['记账 & 理财复盘','low','理财',15]],
+  };
+  if(type==='plan'){
+    DB.plan.todos=tpls.plan.map(t=>({id:uid(),text:t[0],pri:t[1],cat:t[2],time:t[3]}));
+    DB.plan.dones=[];save();renderPlan();toast('已套用备考模板');
+  }
+}
+
+/* ---- 锻炼 ---- */
+function exTodayList(){return pageMode('exercise')==='daily'?(DB.exercise.today||[]):DB.exercise.list;}
+function renderExercise(){
+  const tk=todayKey();
+  const list=(DB.exercise.list||[]).filter(e=>e.date===tk);
+  const today = pageMode('exercise')==='daily' ? (DB.exercise.today||[]) : list;
+  const dur=today.reduce((s,e)=>s+(+e.dur||0),0);
+  $('#exTodayDur').textContent=dur;
+  $('#exTodayCnt').textContent=today.filter(e=>e.check).length;
+  const w=today.filter(e=>e.weight).pop();
+  $('#exWeight').textContent=w?w.weight:'--';
+  $('#exList').innerHTML=today.length?today.map(e=>`
+    <div class="rec"><span class="ri">${exIcon(e.type)}</span><div class="rb">
+      <div class="rt">${esc(e.type)}${e.check?' · ✅已打卡':''}</div>
+      <div class="rm">时长 ${e.dur||0}分 · 强度 ${e.intensity||'-'} ${e.weight?`· 体重 ${e.weight}kg`:''} ${e.note?'· '+esc(e.note):''}</div>
+      <div class="rd">${e.date}</div></div>
+      <button class="icon-btn del" onclick="delEx('${e.id}')" title="删除">🗑️</button></div>`).join('')
+    :`<div class="empty"><span class="ei">🏃</span>今天还没运动记录</div>`;
+  // 月度
+  const mk=new Date().toISOString().slice(0,7);
+  const mon=(DB.exercise.list||[]).filter(e=>e.date.startsWith(mk));
+  const days=new Set(mon.map(e=>e.date)).size;
+  $('#exMonDays').textContent=days;
+  $('#exMonDur').textContent=mon.reduce((s,e)=>s+(+e.dur||0),0);
+  $('#exMonFreq').textContent=mon.length;
+  const gd=+g('exGoalDays',0),gm=+g('exGoalMin',0);
+  if(gd){$('#exGoalBar').style.width=Math.min(100,days/gd*100)+'%';$('#exGoalTxt').textContent=`本月目标 ${gd} 天 · 已完成 ${days} 天`;
+    $('#exGoalDays').value=gd;}else $('#exGoalTxt').textContent='未设月度目标';
+  if(gm)$('#exGoalMin').value=gm;
+  // 近7天柱状
+  const bars=$('#exBars');let h='';
+  for(let i=6;i>=0;i--){const dt=new Date();dt.setDate(dt.getDate()-i);const k=dt.toISOString().slice(0,10);
+    const d=mon.filter(e=>e.date===k).reduce((s,e)=>s+(+e.dur||0),0);
+    h+=`<div class="bar"><i style="height:${Math.min(100,d/ (gm||30) *100)}%"></i><span>${dt.getDate()}</span></div>`;}
+  bars.innerHTML=h;
+}
+function exIcon(t){const m={'跑步':'🏃','跳绳':'🤾','瑜伽':'🧘','力量训练':'🏋️','拉伸':'🤸'};return m[t]||'🏃';}
+function exCheckIn(){
+  const tk=todayKey();const e={id:uid(),type:'打卡',dur:0,intensity:'',weight:'',note:'快速打卡',date:tk,check:true};
+  if(pageMode('exercise')==='daily'){(DB.exercise.today=DB.exercise.today||[]).push(e);}else{DB.exercise.list.push(e);}
+  save();renderExercise();toast('打卡成功 ⚡');
+}
+function delEx(id){
+  DB.exercise.list=DB.exercise.list.filter(e=>e.id!==id);
+  if(DB.exercise.today)DB.exercise.today=DB.exercise.today.filter(e=>e.id!==id);
+  save();renderExercise();
+}
+
+/* ---- 阅读 ---- */
+function renderReading(){
+  const tk=todayKey();
+  const all=DB.reading.list||[];
+  const today=all.filter(r=>r.date===tk);
+  const wk=getWeekDays();const month=new Date().toISOString().slice(0,7);
+  const wkList=all.filter(r=>wk.includes(r.date));
+  const monList=all.filter(r=>r.date.startsWith(month));
+  $('#rdToday').textContent=today.reduce((s,r)=>s+(+r.dur||0),0);
+  $('#rdWeek').textContent=wkList.reduce((s,r)=>s+(+r.dur||0),0);
+  $('#rdMonth').textContent=monList.reduce((s,r)=>s+(+r.dur||0),0);
+  $('#rdBooks').textContent=new Set(all.map(r=>r.name)).size;
+  $('#rdDays').textContent=new Set(all.map(r=>r.date)).size;
+  $('#rdMonthBooks').textContent=new Set(monList.map(r=>r.name)).size;
+  $('#rdList').innerHTML=today.length?today.map(r=>`
+    <div class="rec"><span class="ri">📖</span><div class="rb">
+      <div class="rt">${esc(r.name)} · ${esc(r.author||'佚名')}</div>
+      <div class="rm">${r.chapter||''} · ${r.dur||0}分 · ${r.type||''} ${r.check?'· ✅已打卡':''}</div>
+      <div class="rd">${r.date}</div></div>
+      <button class="del" onclick="delRd('${r.id}')">删</button></div>`).join('')
+    :`<div class="empty"><span class="ei">📚</span>今天还没阅读记录</div>`;
+  // 书籍进度
+  const books=DB.reading.books||[];
+  $('#rdBooksList').innerHTML=books.length?books.map(b=>`
+    <div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px">
+      <span>${esc(b.name)}</span><span style="color:var(--accent-2)">${b.progress||0}%</span></div>
+      <div class="prog"><i style="width:${b.progress||0}%"></i></div>
+      <button class="btn lite sm" style="margin-top:5px" onclick="openSheet('rdBook','${b.id}')">更新进度</button></div>`).join('')
+    :`<div class="empty">暂无书籍，点“书籍”添加</div>`;
+  $('#rdNotes').value=DB.reading.notes||'';
+  // 书库：仅在未搜索时展示默认热门书
+  if(!DB._bookQueried){renderBookGrid(DB.booksCache||[]);}
+}
+function rdCheckIn(){toast('阅读打卡：请先在“添加阅读”勾选打卡');}
+function delRd(id){DB.reading.list=DB.reading.list.filter(r=>r.id!==id);save();renderReading();}
+
+/* ====================== 书库（Open Library API） ====================== */
+async function searchBooks(){
+  const q=$('#bookQuery').value.trim();if(!q){toast('请输入书名或作者');return;}
+  DB._bookQueried=true;
+  const g=$('#bookGrid');g.innerHTML='<div class="load-bar">🔄 搜索中...</div>';
+  try{
+    const url='https://openlibrary.org/search.json?q='+encodeURIComponent(q)+'&limit=18&fields=title,author_name,cover_i,first_publish_year';
+    const r=await fetch(url);const j=await r.json();
+    DB.booksCache=j.docs||[];renderBookGrid(DB.booksCache);
+  }catch(e){g.innerHTML='<div class="load-bar">⚠️ 书库请求失败，请检查网络后重试</div>';}
+}
+function renderBookGrid(docs){
+  const g=$('#bookGrid');
+  if(!docs||!docs.length){g.innerHTML='<div class="load-bar">未找到书籍，换个关键词试试</div>';return;}
+  g.innerHTML=docs.map((b,i)=>{
+    const cover=b.cover_i?`https://covers.openlibrary.org/b/id/${b.cover_i}-M.jpg`:'';
+    const author=(b.author_name&&b.author_name[0])||'未知作者';
+    return `<div class="book-cell" onclick="addBookFromLib(${i})">
+      ${cover?`<img src="${cover}" loading="lazy" onerror="this.style.display='none'">`:`<div style="aspect-ratio:2/3;display:flex;align-items:center;justify-content:center;font-size:30px;opacity:.3">📕</div>`}
+      <div class="bt">${esc(b.title)}</div><div class="ba">${esc(author)}</div></div>`;
+  }).join('');
+}
+function addBookFromLib(i){
+  const b=DB.booksCache[i];if(!b)return;
+  DB.reading.books=DB.reading.books||[];
+  const name=b.title;
+  if(DB.reading.books.some(x=>x.name===name)){toast('该书已在进度列表');return;}
+  DB.reading.books.push({id:uid(),name,progress:0});save();renderReading();toast('已加入书籍进度：'+name);
+}
+function openBookSearch(){
+  $('#bookQuery').focus();searchBooks();
+}
+function getWeekDays(){const a=[];const d=new Date();const day=d.getDay();
+  for(let i=0;i<7;i++){const dt=new Date(d);dt.setDate(d.getDate()-day+i);a.push(dt.toISOString().slice(0,10));}return a;}
+
+/* ---- 上岸学习 ---- */
+function renderStudy(){
+  const tk=todayKey();
+  const tasks=DB.study.tasks||[];
+  const cat=$('#stCats').querySelector('.on').dataset.c;
+  const fl=cat==='all'?tasks:tasks.filter(t=>t.cat===cat);
+  $('#stTaskList').innerHTML=fl.length?fl.map(t=>`
+    <div class="task ${t.done?'done':''}" onclick="toggleStTask('${t.id}')">
+      <div class="chk">${t.done?'✓':''}</div>
+      <div class="body"><div class="tt">${esc(t.text)}</div>
+        <div class="meta"><span class="tagchip">${esc(t.cat)}</span></div></div>
+      <div class="ops"><button class="btn lite sm" onclick="event.stopPropagation();delStTask('${t.id}')">删</button></div></div>`).join('')
+    :`<div class="empty"><span class="ei">📌</span>暂无${cat==='all'?'':cat}任务</div>`;
+  // 刷题
+  const br=(DB.study.brushes||[]).filter(b=>b.date===tk);
+  $('#stTodayNum').textContent=br.reduce((s,b)=>s+(+b.num||0),0);
+  const tot=br.reduce((s,b)=>s+(+b.num||0),0),err=br.reduce((s,b)=>s+(+b.err||0),0),cor=tot-err;
+  $('#stTodayAcc').textContent=tot?Math.round(cor/tot*100)+'%':'--';
+  $('#stTodayErr').textContent=err;
+  // 专项正确率
+  const sp={};
+  (DB.study.brushes||[]).forEach(b=>{const k=b.specialty||'其他';sp[k]=sp[k]||{num:0,err:0};sp[k].num+=+b.num||0;sp[k].err+=+b.err||0;});
+  $('#stSpecialty').innerHTML=Object.keys(sp).length?Object.entries(sp).map(([k,v])=>{
+    const acc=v.num?Math.round((v.num-v.err)/v.num*100):0;
+    return `<div style="margin:8px 0"><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:3px">
+      <span>${esc(k)}</span><span style="color:var(--accent-2)">${acc}% (${v.num-v.err}/${v.num})</span></div>
+      <div class="prog"><i style="width:${acc}%"></i></div></div>`;}).join(''):`<div class="empty">暂无刷题数据</div>`;
+  // 错题
+  const errs=DB.study.errs||[];
+  $('#stErrList').innerHTML=errs.length?errs.slice(0,20).map(e=>`
+    <div class="rec"><span class="ri">📕</span><div class="rb">
+      <div class="rt">${esc(e.point)}</div>
+      <div class="rm"><b style="color:#f87171">错因：</b>${esc(e.reason||'')}<br><b style="color:var(--accent-2)">正解：</b>${esc(e.right||'')}</div>
+      <div class="rd">${e.date}</div></div>
+      <button class="del" onclick="delStErr('${e.id}')">删</button></div>`).join('')
+    :`<div class="empty">错题本空空如也</div>`;
+  $('#stReview').value=DB.study.review||'';
+  $('#stStart').value=DB.study.start||'';$('#stEnd').value=DB.study.end||'';
+  calcStudy();
+}
+function toggleStTask(id){const t=(DB.study.tasks||[]).find(t=>t.id===id);if(t){t.done=!t.done;save();renderStudy();}}
+function delStTask(id){DB.study.tasks=DB.study.tasks.filter(t=>t.id!==id);save();renderStudy();}
+function delStErr(id){DB.study.errs=DB.study.errs.filter(e=>e.id!==id);save();renderStudy();}
+function calcStudy(){
+  const s=DB.study.start,e=DB.study.end;
+  if(s&&e){const d1=new Date(s),d2=new Date(e),now=new Date();
+    const tot=(d2-d1)/864e5;const pass=(now-d1)/864e5;
+    const p=Math.max(0,Math.min(100,Math.round(pass/tot*100)));
+    $('#stTotalBar').style.width=p+'%';
+    const left=Math.max(0,Math.ceil((d2-now)/864e5));
+    $('#stTotalTxt').textContent=`已过 ${p}% · 距考试还有 ${left} 天`;
+  }
+}
+$$('#stCats button').forEach(b=>b.onclick=()=>{$$('#stCats button').forEach(x=>x.classList.remove('on'));b.classList.add('on');renderStudy();});
+
+/* ---- 英语 ---- */
+function renderEnglish(){
+  const t=$('#enTabs').querySelector('.on').dataset.t;
+  const p=$('#enPanel');
+  if(t==='review'){p.innerHTML=`<textarea class="txta" id="enReview" placeholder="雅思学习复盘 / 问题 / 明日重点..." oninput="DB.english.review=this.value;save()">${DB.english.review||''}</textarea>`;return;}
+  const map={listen:['听力','🎧',['精听时长(分)','泛听时长(分)','刷题套数','错题题型','得分']],
+    read:['阅读','📖',['刷题篇数','用时(分)','正确率(%)','错题题型']],
+    write:['写作','✍️',['小作文(篇)','大作文(篇)','修改复盘','话题积累','模板进度']],
+    speak:['口语','🗣️',['开口时长(分)','题库练习','素材积累','模拟打卡']],
+    word:['单词','🔤',['新词','复习旧词']],
+    mock:['模考','📊',['听力','阅读','写作','口语','总分']]};
+  const [name,icon,fields]=map[t];
+  const list=DB.english[t]||[];
+  let html=`<div class="btn-row" style="margin-bottom:12px"><button class="btn sm" onclick="openSheet('enAdd','${t}')">＋ 添加${name}记录</button></div>`;
+  html+='<div class="sub-tabs" style="margin-bottom:10px"><span style="font-size:12px;color:var(--txt-2)">字段：'+fields.join(' · ')+'</span></div>';
+  html+=list.length?list.slice().reverse().map(r=>`
+    <div class="rec"><span class="ri">${icon}</span><div class="rb">
+      <div class="rt">${r.date}</div><div class="rm">${fields.map((f,i)=>r.val&&r.val[i]!==''?`${f}: ${esc(String(r.val[i]))}`:'').filter(Boolean).join(' · ')||'—'}</div></div>
+      <button class="del" onclick="delEn('${t}','${r.id}')">删</button></div>`).join('')
+    :`<div class="empty"><span class="ei">${icon}</span>暂无${name}记录</div>`;
+  if(t==='mock'&&list.length){
+    const scores=list.map(r=>Number(r.val[4])||0).filter(Boolean);
+    html+=`<div class="card" style="margin-top:12px"><div class="t" style="font-size:13px;font-weight:700">模考趋势</div>
+      <div class="bars">${list.slice(-7).map(r=>`<div class="bar"><i style="height:${Math.min(100,(Number(r.val[4])||0)/9*100)}%"></i><span>${r.val[4]||'-'}</span></div>`).join('')}</div></div>`;
+  }
+  p.innerHTML=html;
+  renderTestList();
+}
+function delEn(t,id){DB.english[t]=DB.english[t].filter(r=>r.id!==id);save();renderEnglish();}
+$$('#enTabs button').forEach(b=>b.onclick=()=>{$$('#enTabs button').forEach(x=>x.classList.remove('on'));b.classList.add('on');renderEnglish();});
+
+/* ====================== 雅思单词查询（Dictionary API） ====================== */
+const IELTS_WORDS=['abandon','analyze','benefit','considerable','demonstrate','essential','fundamental','generate','highlight','illustrate','inevitable','justify','knowledgeable','legislation','metropolitan','nevertheless','obtain','phenomenon','quantify','recognize','significant','theory','undoubtedly','vulnerable','whereas'];
+async function lookupWord(){
+  const w=$('#wordQuery').value.trim().toLowerCase();if(!w){toast('请输入单词');return;}
+  const box=$('#wordResult');box.innerHTML='<div class="load-bar">🔄 查询中...</div>';
+  try{
+    const r=await fetch('https://api.dictionaryapi.dev/api/v2/entries/en/'+encodeURIComponent(w));
+    if(!r.ok){box.innerHTML='<div class="load-bar">⚠️ 未找到该单词（仅支持英文单词）</div>';return;}
+    const j=await r.json();const e=j[0];
+    const phon=e.phonetic||(e.phonetics&&e.phonetics[0]&&e.phonetics[0].text)||'';
+    const audio=(e.phonetics&&e.phonetics.find(p=>p.audio)&&e.phonetics.find(p=>p.audio).audio)||'';
+    let html=`<div class="word-card"><div class="wh"><div><span class="ww">${esc(e.word)}</span><span class="wp">${esc(phon)}</span></div>
+      ${audio?`<button class="audio-btn" onclick="new Audio('${audio}').play()">🔊 发音</button>`:''}</div>`;
+    (e.meanings||[]).slice(0,3).forEach(m=>{
+      html+=`<div class="pos">${esc(m.partOfSpeech)}</div>`;
+      (m.definitions||[]).slice(0,2).forEach(d=>{
+        html+=`<div class="def">• ${esc(d.definition)}</div>`;
+        if(d.example)html+=`<div class="ex">“${esc(d.example)}”</div>`;
+      });
+    });
+    html+=`<div style="margin-top:10px"><button class="btn ghost sm" onclick="saveWord('${esc(e.word)}')">＋ 存入背诵记录</button></div></div>`;
+    box.innerHTML=html;
+  }catch(err){box.innerHTML='<div class="load-bar">⚠️ 查询失败，请检查网络</div>';}
+}
+function loadIeltsWords(){
+  const c=$('#wordChips');
+  c.innerHTML=IELTS_WORDS.map(w=>`<button class="word-chip" onclick="quickWord('${w}')">${w}</button>`).join('');
+  toast('已加载 '+IELTS_WORDS.length+' 个高频词，点词即可查');
+}
+function quickWord(w){$('#wordQuery').value=w;lookupWord();}
+function saveWord(w){
+  DB.english.word=DB.english.word||[];
+  if(DB.english.word.some(x=>x.val&&x.val[0]===w)){toast('已在背诵记录');return;}
+  DB.english.word.push({id:uid(),val:[w,0],date:todayKey()});save();renderEnglish();toast('已存入：'+w);
+}
+
+/* ====================== 真题阅读练习库 ====================== */
+const OFFICIAL_TESTS=[
+  {name:'IELTS 官方学术阅读样题（含答案）',src:'ielts.org',url:'https://ielts.org/cdn/Sample-tests/ielts-academic-reading-sample-tasks-2023.pdf'},
+  {name:'British Council 免费学术阅读练习',src:'British Council',url:'https://takeielts.britishcouncil.org/take-ielts/prepare/free-ielts-english-practice-tests/reading/academic'},
+  {name:'IDP 通用训练阅读真题（含答案PDF）',src:'IDP',url:'https://ielts.idp.com/nepal/prepare/ielts-general-training-practice-tests'},
+  {name:'IELTS Fever 学术阅读真题汇总',src:'IELTSFever',url:'https://ieltsfever.org/ielts-reading-test-academic-module-samples/'},
+];
+function renderTestList(){
+  const custom=(DB.english.tests||[]);
+  let html='';
+  OFFICIAL_TESTS.forEach(t=>{
+    html+=`<div class="test-item"><span class="ti">🌐</span><div class="tb"><div class="tt">${esc(t.name)}</div>
+      <div class="ts">官方免费资源 · ${esc(t.src)}</div></div>
+      <a class="open-link" href="${t.url}" target="_blank" rel="noopener">前往练习</a></div>`;
+  });
+  html+=custom.length?`<div style="font-size:12px;color:var(--txt-2);margin:12px 0 6px;font-weight:600">我的真题留档（${custom.length}）</div>`:'';
+  html+=custom.map(t=>`<div class="test-item"><span class="ti">📑</span><div class="tb"><div class="tt">${esc(t.name)}</div>
+    <div class="ts">${esc(t.note||'')}</div></div>
+    ${t.url?`<a class="open-link" href="${t.url}" target="_blank" rel="noopener">打开</a>`:''}
+    <button class="icon-btn del" title="删除" onclick="delTest('${t.id}')">🗑️</button></div>`).join('');
+  $('#testList').innerHTML=html||'<div class="empty">暂无真题</div>';
+}
+function delTest(id){DB.english.tests=DB.english.tests.filter(t=>t.id!==id);save();renderTestList();}
+
+/* ---- 理财 ---- */
+function renderFinance(){
+  const tk=todayKey();const mk=new Date().toISOString().slice(0,7);
+  const flows=DB.finance.flows||[];
+  const today=flows.filter(f=>f.date===tk);
+  const mon=flows.filter(f=>f.date.startsWith(mk));
+  const cin=today.filter(f=>f.type==='in').reduce((s,f)=>s+(+f.amount||0),0);
+  const cout=today.filter(f=>f.type==='out').reduce((s,f)=>s+(+f.amount||0),0);
+  $('#finIn').textContent=cin;$('#finOut').textContent=cout;$('#finBal').textContent=cin-cout;
+  const min=mon.filter(f=>f.type==='in').reduce((s,f)=>s+(+f.amount||0),0);
+  const mout=mon.filter(f=>f.type==='out').reduce((s,f)=>s+(+f.amount||0),0);
+  $('#finMonIn').textContent=fmtMoney(min);$('#finMonOut').textContent=fmtMoney(mout);
+  $('#finMonBal').textContent=fmtMoney(min-mout);
+  // 持仓市值
+  const holds=DB.finance.holds||[];
+  const holdVal=holds.reduce((s,h)=>s+(+h.market||0),0);
+  $('#finHold').textContent=fmtMoney(holdVal);
+  const profit=holds.reduce((s,h)=>s+(+h.profit||0),0);
+  $('#finMonProfit').textContent=fmtMoney(profit);
+  // 总资产
+  const cash=+g('finCash',0),save2=+g('finSave',0);
+  $('#finCash').textContent=fmtMoney(cash);$('#finSave').textContent=fmtMoney(save2);
+  $('#finTotal').textContent=fmtMoney(cash+save2+holdVal);
+  // 列表
+  $('#finList').innerHTML=today.length?today.map(f=>`
+    <div class="rec"><span class="ri">${f.flow==='in'?'💵':'🧾'}</span><div class="rb">
+      <div class="rt">${esc(f.cat)} ${f.flow==='in'?'+':'-'}${fmtMoney(f.amount)}</div>
+      <div class="rm">${esc(f.note||'')}</div><div class="rd">${f.date}</div></div>
+      <button class="del" onclick="delFin('${f.id}')">删</button></div>`).join('')
+    :`<div class="empty"><span class="ei">💰</span>今天还没有记账</div>`;
+  $('#finHoldList').innerHTML=holds.length?holds.map(h=>`
+    <div class="rec"><span class="ri">📈</span><div class="rb">
+      <div class="rt">${esc(h.name)} <span style="color:${h.profit>=0?'#34d399':'#f87171'}">${h.profit>=0?'+':''}${fmtMoney(h.profit)}</span></div>
+      <div class="rm">成本 ${fmtMoney(h.cost)} · 数量 ${h.qty||'-'} · 市值 ${fmtMoney(h.market)}</div></div>
+      <button class="del" onclick="delHold('${h.id}')">删</button></div>`).join('')
+    :`<div class="empty">暂无持仓</div>`;
+  $('#finReview').value=DB.finance.review||'';
+  $('#finCash').dataset.v=cash;$('#finSave').dataset.v=save2;
+}
+function delFin(id){DB.finance.flows=DB.finance.flows.filter(f=>f.id!==id);save();renderFinance();}
+function delHold(id){DB.finance.holds=DB.finance.holds.filter(h=>h.id!==id);save();renderFinance();}
+
+/* ====================== 浮层内容 ====================== */
+const EX_TYPES=['跑步','跳绳','瑜伽','力量训练','拉伸','游泳','骑行'];
+function renderSheet(type,data){
+  switch(type){
+    case 'planAdd':return `
+      <h3>➕ 添加待办</h3>
+      <div class="field"><label>任务内容</label><input class="inp" id="f_text" placeholder="例如：复习C类判断推理"></div>
+      <div class="two">
+        <div class="field"><label>优先级</label><select class="sel" id="f_pri"><option value="high">高</option><option value="mid" selected>中</option><option value="low">低</option></select></div>
+        <div class="field"><label>分类</label><select class="sel" id="f_cat"><option>学习</option><option>生活</option><option>理财</option><option>运动</option></select></div>
+      </div>
+      <div class="field"><label>预估耗时(分)</label><input class="inp" type="number" id="f_time" placeholder="如 60"></div>
+      <div class="btn-row"><button class="btn" onclick="submitPlan()">保存</button><button class="btn lite" onclick="closeSheet()">取消</button></div>`;
+    case 'exAdd':return `
+      <h3>🏃 添加运动</h3>
+      <div class="field"><label>运动项目</label><select class="sel" id="f_type">${EX_TYPES.map(t=>`<option>${t}</option>`).join('')}</select></div>
+      <div class="two">
+        <div class="field"><label>时长(分)</label><input class="inp" type="number" id="f_dur" placeholder="30"></div>
+        <div class="field"><label>强度</label><select class="sel" id="f_int"><option>低</option><option selected>中</option><option>高</option></select></div>
+      </div>
+      <div class="two">
+        <div class="field"><label>体重(kg，可选)</label><input class="inp" type="number" id="f_w" placeholder="65"></div>
+        <div class="field"><label>打卡</label><div class="mode-switch" style="margin-top:8px" onclick="this.querySelector('.toggle').classList.toggle('on');this._ck=!this._ck"><div class="toggle"></div><span>完成后打卡</span></div></div>
+      </div>
+      <div class="field"><label>心得</label><textarea class="txta" id="f_note" placeholder="运动感受..."></textarea></div>
+      <div class="btn-row"><button class="btn" onclick="submitEx()">保存</button><button class="btn lite" onclick="closeSheet()">取消</button></div>`;
+    case 'rdAdd':return `
+      <h3>📚 添加阅读</h3>
+      <div class="field"><label>书名</label><input class="inp" id="f_name" placeholder="书名"></div>
+      <div class="two"><div class="field"><label>作者</label><input class="inp" id="f_author" placeholder="作者"></div>
+        <div class="field"><label>章节/页码</label><input class="inp" id="f_ch" placeholder="第3章"></div></div>
+      <div class="two"><div class="field"><label>时长(分)</label><input class="inp" type="number" id="f_dur" placeholder="30"></div>
+        <div class="field"><label>类型</label><select class="sel" id="f_type"><option>纸质书</option><option>电子书</option><option>碎片化阅读</option></select></div></div>
+      <div class="field"><label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="f_check"> 完成阅读打卡</label></div>
+      <div class="btn-row"><button class="btn" onclick="submitRd()">保存</button><button class="btn lite" onclick="closeSheet()">取消</button></div>`;
+    case 'rdBook':{
+      const b=data?DB.reading.books.find(x=>x.id===data):null;
+      return `<h3>📐 ${b?'更新':'添加'}书籍进度</h3>
+        <div class="field"><label>书名</label><input class="inp" id="f_bname" value="${b?esc(b.name):''}" placeholder="书名"></div>
+        <div class="field"><label>已读进度(%)</label><input class="inp" type="number" id="f_bpro" value="${b?b.progress:0}" placeholder="0-100"></div>
+        <div class="btn-row"><button class="btn" onclick="submitRdBook('${b?b.id:''}')">保存</button><button class="btn lite" onclick="closeSheet()">取消</button></div>`;}
+    case 'stTask':return `
+      <h3>📌 添加备考任务</h3>
+      <div class="field"><label>任务内容</label><input class="inp" id="f_text" placeholder="例如：刷判断推理20题"></div>
+      <div class="field"><label>任务类型</label><select class="sel" id="f_cat"><option>刷题</option><option>背诵</option><option>复盘</option><option>网课</option></select></div>
+      <div class="btn-row"><button class="btn" onclick="submitStTask()">保存</button><button class="btn lite" onclick="closeSheet()">取消</button></div>`;
+    case 'stBrush':return `
+      <h3>📊 添加刷题记录</h3>
+      <div class="field"><label>专项板块</label><select class="sel" id="f_sp"><option>常识判断</option><option>言语理解</option><option>判断推理</option><option>数量资料</option><option>自然科学专项</option></select></div>
+      <div class="two"><div class="field"><label>题量</label><input class="inp" type="number" id="f_num" placeholder="20"></div>
+        <div class="field"><label>错题数</label><input class="inp" type="number" id="f_err" placeholder="3"></div></div>
+      <div class="btn-row"><button class="btn" onclick="submitStBrush()">保存</button><button class="btn lite" onclick="closeSheet()">取消</button></div>`;
+    case 'stErr':return `
+      <h3>📕 添加错题</h3>
+      <div class="field"><label>考点</label><input class="inp" id="f_point" placeholder="考点"></div>
+      <div class="field"><label>错误原因</label><textarea class="txta" id="f_reason" placeholder="为什么错"></textarea></div>
+      <div class="field"><label>正确思路</label><textarea class="txta" id="f_right" placeholder="正确解法"></textarea></div>
+      <div class="btn-row"><button class="btn" onclick="submitStErr()">保存</button><button class="btn lite" onclick="closeSheet()">取消</button></div>`;
+    case 'enAdd':{
+      const map={listen:['精听时长','泛听时长','刷题套数','错题题型','得分'],read:['刷题篇数','用时','正确率','错题题型'],
+        write:['小作文篇数','大作文篇数','修改复盘','话题积累','模板进度'],speak:['开口时长','题库练习','素材积累','模拟打卡'],
+        word:['新词','复习旧词'],mock:['听力','阅读','写作','口语','总分']};
+      const fs=map[data]||[];
+      return `<h3>＋ 添加记录</h3>${fs.map((f,i)=>`<div class="field"><label>${f}</label><input class="inp" id="en_${i}" placeholder="${f}"></div>`).join('')}
+        <div class="btn-row"><button class="btn" onclick="submitEn('${data}')">保存</button><button class="btn lite" onclick="closeSheet()">取消</button></div>`;}
+    case 'finAdd':return `
+      <h3>🧾 记一笔</h3>
+      <div class="field"><label>收支方向</label><div class="seg" id="f_seg"><button class="on" data-v="out">支出</button><button data-v="in">收入</button></div></div>
+      <div class="two"><div class="field"><label>金额</label><input class="inp" type="number" id="f_amt" placeholder="0"></div>
+        <div class="field"><label>分类</label><select class="sel" id="f_cat"><option>生活开销</option><option>学习消费</option><option>收入薪资</option><option>理财收益</option><option>其他</option></select></div></div>
+      <div class="field"><label>备注</label><input class="inp" id="f_note" placeholder="备注"></div>
+      <div class="btn-row"><button class="btn" onclick="submitFin()">保存</button><button class="btn lite" onclick="closeSheet()">取消</button></div>`;
+    case 'finHold':return `
+      <h3>📈 添加持仓</h3>
+      <div class="field"><label>标的名称</label><input class="inp" id="f_hname" placeholder="如 沪深300ETF"></div>
+      <div class="two"><div class="field"><label>持仓成本</label><input class="inp" type="number" id="f_hcost" placeholder="成本"></div>
+        <div class="field"><label>数量</label><input class="inp" type="number" id="f_hqty" placeholder="份额/股数"></div></div>
+      <div class="two"><div class="field"><label>当前市值</label><input class="inp" type="number" id="f_hmkt" placeholder="市值"></div>
+        <div class="field"><label>累计盈亏</label><input class="inp" type="number" id="f_hpro" placeholder="盈亏"></div></div>
+      <div class="btn-row"><button class="btn" onclick="submitHold()">保存</button><button class="btn lite" onclick="closeSheet()">取消</button></div>`;
+    case 'enTestAdd':return `
+      <h3>📑 添加真题（本地留档）</h3>
+      <div class="field"><label>真题名称 / 段落标题</label><input class="inp" id="f_tname" placeholder="如 C12T6P3 段落匹配"></div>
+      <div class="field"><label>链接（可选，可填练习/答案URL）</label><input class="inp" id="f_turl" placeholder="https://..."></div>
+      <div class="field"><label>备注</label><textarea class="txta" id="f_tnote" placeholder="题型 / 难度 / 笔记..."></textarea></div>
+      <div class="btn-row"><button class="btn" onclick="submitTest()">保存</button><button class="btn lite" onclick="closeSheet()">取消</button></div>`;
+  }
+  return '';
+}
+function submitTest(){
+  const name=$('#f_tname').value.trim();if(!name){toast('请输入名称');return;}
+  DB.english.tests=DB.english.tests||[];
+  DB.english.tests.push({id:uid(),name,url:$('#f_turl').value.trim(),note:$('#f_tnote').value});
+  save();closeSheet();renderTestList();toast('已添加真题');
+}
+function bindSheet(type,data){
+  if(type==='finAdd'){$$('#f_seg button').forEach(b=>b.onclick=()=>{$$('#f_seg button').forEach(x=>x.classList.remove('on'));b.classList.add('on');});}
+}
+function esc(s){return String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+
+/* 提交 */
+function submitPlan(){const text=$('#f_text').value.trim();if(!text){toast('请输入内容');return;}
+  DB.plan.todos.push({id:uid(),text,pri:$('#f_pri').value,cat:$('#f_cat').value,time:$('#f_time').value});
+  save();closeSheet();renderPlan();toast('已添加');}
+function submitEx(){const type=$('#f_type').value;const wrap=$$('.mode-switch').find(w=>w.querySelector('#f_int'));
+  const chked=document.querySelector('.mode-switch .toggle')?.classList.contains('on');
+  const e={id:uid(),type,dur:+$('#f_dur').value||0,intensity:$('#f_int').value,weight:$('#f_w').value,
+    note:$('#f_note').value,check:chked,date:todayKey()};
+  if(pageMode('exercise')==='daily'){(DB.exercise.today=DB.exercise.today||[]).push(e);}else{DB.exercise.list.push(e);}
+  save();closeSheet();renderExercise();toast('已记录');}
+function submitRd(){const name=$('#f_name').value.trim();if(!name){toast('请输入书名');return;}
+  DB.reading.list.push({id:uid(),name,author:$('#f_author').value,chapter:$('#f_ch').value,
+    dur:+$('#f_dur').value||0,type:$('#f_type').value,check:$('#f_check').checked,date:todayKey()});
+  save();closeSheet();renderReading();toast('已记录');}
+function submitRdBook(id){const name=$('#f_bname').value.trim();if(!name){toast('请输入书名');return;}
+  const pro=Math.max(0,Math.min(100,+$('#f_bpro').value||0));
+  if(id){const b=DB.reading.books.find(x=>x.id===id);b.name=name;b.progress=pro;}
+  else DB.reading.books.push({id:uid(),name,progress:pro});
+  save();closeSheet();renderReading();toast('已保存');}
+function submitStTask(){const text=$('#f_text').value.trim();if(!text){toast('请输入任务');return;}
+  DB.study.tasks.push({id:uid(),text,cat:$('#f_cat').value,done:false});save();closeSheet();renderStudy();toast('已添加');}
+function submitStBrush(){const num=+$('#f_num').value||0,err=+$('#f_err').value||0;
+  DB.study.brushes.push({id:uid(),specialty:$('#f_sp').value,num,err,date:todayKey()});save();closeSheet();renderStudy();toast('已记录');}
+function submitStErr(){const point=$('#f_point').value.trim();if(!point){toast('请输入考点');return;}
+  DB.study.errs.push({id:uid(),point,reason:$('#f_reason').value,right:$('#f_right').value,date:todayKey()});
+  save();closeSheet();renderStudy();toast('已记录');}
+function submitEn(t){const vals=[];let i=0;while($('#en_'+i)){vals.push($('#en_'+i).value);i++;}
+  DB.english[t]=DB.english[t]||[];DB.english[t].push({id:uid(),val:vals,date:todayKey()});
+  save();closeSheet();renderEnglish();toast('已记录');}
+function submitFin(){const amt=+$('#f_amt').value||0;if(!amt){toast('请输入金额');return;}
+  const flow=$('#f_seg .on').dataset.v;const cat=$('#f_cat').value;
+  DB.finance.flows.push({id:uid(),flow,cat,amount:amt,note:$('#f_note').value,date:todayKey()});
+  save();closeSheet();renderFinance();toast('已记账');}
+function submitHold(){const name=$('#f_hname').value.trim();if(!name){toast('请输入标的');return;}
+  DB.finance.holds.push({id:uid(),name,cost:+$('#f_hcost').value||0,qty:+$('#f_hqty').value||0,
+    market:+$('#f_hmkt').value||0,profit:+$('#f_hpro').value||0});save();closeSheet();renderFinance();toast('已添加');}
+
+/* 通用文本字段保存 + 现金/固存 */
+function saveField(k){
+  if(k==='exGoalDays'){DB.exGoalDays=$('#exGoalDays').value;save();renderExercise();return;}
+  if(k==='exGoalMin'){DB.exGoalMin=$('#exGoalMin').value;save();renderExercise();return;}
+  if(k==='stStart'){DB.study.start=$('#stStart').value;save();return;}
+  if(k==='stEnd'){DB.study.end=$('#stEnd').value;save();return;}
+  if(k==='planSummary'){DB.plan.summary=$('#planSummary').value;save();return;}
+  if(k==='rdNotes'){DB.reading.notes=$('#rdNotes').value;save();return;}
+  if(k==='stReview'){DB.study.review=$('#stReview').value;save();return;}
+  if(k==='finReview'){DB.finance.review=$('#finReview').value;save();return;}
+}
+
+/* ====================== 初始化 ====================== */
+$('#themeBtn').onclick=openPalette;
+$('#palette').onclick=e=>{if(e.target.id==='palette')closePalette();};
+buildSwatches();applyTheme();updateCalendar();
+renderPage('plan');
+// 预载热门书库（Open Library 默认返回），避免阅读页空白
+(async()=>{
+  try{
+    const r=await fetch('https://openlibrary.org/search.json?q=subject:fiction&limit=18&fields=title,author_name,cover_i,first_publish_year');
+    const j=await r.json();DB.booksCache=j.docs||[];
+  }catch(e){DB.booksCache=[];}
+})();
+// 全局现金/固存设置入口（长按总资产卡片）
+$('#finTotal').parentElement.ondblclick=()=>{
+  const c=prompt('设置现金/存款金额：',g('finCash',0));if(c!==null){DB.finCash=+c||0;}
+  const s=prompt('设置理财/固存金额：',g('finSave',0));if(s!==null){DB.finSave=+s||0;}
+  save();renderFinance();toast('资产基数已更新');
+};
+// 每日重置模式下，离开/进入时归档计划历史
+window.addEventListener('beforeunload',()=>{
+  if(pageMode('plan')==='accum'){const h=g('planHist',{});h[todayKey()]={todos:DB.plan.todos||[],dones:DB.plan.dones||[],summary:DB.plan.summary||''};DB.planHist=h;save();}
+});
+setInterval(updateCalendar,60000);
+</script>
+</body>
+</html>
